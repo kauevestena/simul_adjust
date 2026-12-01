@@ -1,6 +1,9 @@
 // χ², normal and Student t distributions and the critical values of the outlier tests
 // (logGamma, incomplete gamma/beta, χ² and t inverses and Pope's τ ported from
 // intersecao_re_3D/adjustment.js, which took them from ajusta_planos and nivelamento).
+import { bMethod, nonCentralChi2Cdf, nonCentralChi2Inv, nonCentrality1D as baardaNonCentrality1D } from '../../shared/baarda.mjs';
+export { bMethod, nonCentralChi2Cdf, nonCentralChi2Inv };
+export const nonCentrality1D = (alpha0, power = 0.8) => baardaNonCentrality1D(alpha0, power).delta0;
 
 export function logGamma(z) {
   const p = [676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059,
@@ -145,8 +148,8 @@ export function tauCritical(alpha0, r) {
   return t * Math.sqrt(r) / Math.sqrt(r - 1 + t * t);
 }
 
-// Non-centrality δ0 = z(1 − α0/2) + z(β0): the shift of w that the test detects with power β0
-export const delta0 = (alpha0, power = 0.8) => wCritical(alpha0) + normInv(power);
+// Baarda's non-centrality δ0 (exact two-sided solution: Φ(-k - δ0) + 1 - Φ(k - δ0) = power)
+export const delta0 = (alpha0, power = 0.8) => nonCentrality1D(alpha0, power);
 
 // Histogram with equal bins over [min, max]; values outside are clamped into the end bins
 export function histogram(values, { bins = 15, min, max } = {}) {

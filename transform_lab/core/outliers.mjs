@@ -16,7 +16,7 @@ import { prepare, adjust, run, mergeConfig } from './pipeline.mjs';
 import { horn } from './rotations.mjs';
 import { stream } from './rng.mjs';
 import { invert, SingularError } from './linalg.mjs';
-import { chi2Inv } from './stats.mjs';
+import { bMethod } from './stats.mjs';
 import { worstObservation } from './reliability.mjs';
 
 const MIN_CONTROL = 4;
@@ -120,9 +120,10 @@ async function ransac(dataset, cfg, tick) {
   }
   if (!best) return { method: 'ransac', flagged: [], comps: [], history: [], detail: { error: 'noSample' } };
 
-  // re-adjust with the consensus; the points outside it are flagged if their discrepancy fails χ²(3)
+  // re-adjust with the consensus; the points outside it are flagged if their discrepancy fails χ²(3) (B-method coupled to α0, power)
   const outside = items.filter((_, i) => !best.inl[i]).map(q => q.name);
-  const crit = chi2Inv(1 - o.alpha0, 3);
+  const bm3 = bMethod(3, o.alpha0, o.power ?? 0.8);
+  const crit = bm3.crit;
   const comps = [];
   let refit = null;
   if (outside.length) {
@@ -131,6 +132,6 @@ async function ransac(dataset, cfg, tick) {
   }
   return {
     method: 'ransac', flagged: comps.map(c => c.name), comps, history: [],
-    detail: { consensus: best.count, total: items.length, iterations: o.ransacIters, valid, k: o.ransacK, crit, alpha0: o.alpha0, outside, sigma0sq: refit?.ok ? refit.res.sigma0sq : NaN }
+    detail: { consensus: best.count, total: items.length, iterations: o.ransacIters, valid, k: o.ransacK, crit, alpha3: bm3.alphaQ, alpha0: o.alpha0, outside, sigma0sq: refit?.ok ? refit.res.sigma0sq : NaN }
   };
 }

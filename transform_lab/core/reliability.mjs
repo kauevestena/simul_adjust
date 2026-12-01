@@ -14,7 +14,7 @@
 // coordinates are tested instead (J = I).
 import { polarJacobian, DEG } from '../../shared/total_station.mjs';
 import { unitFactor } from './units.mjs';
-import { wCritical, tauCritical, delta0, chi2Inv } from './stats.mjs';
+import { wCritical, tauCritical, delta0, bMethod } from './stats.mjs';
 
 export const POLAR_KEYS = ['Hz', 'Z', 'S'];
 export const XYZ_KEYS = ['x', 'y', 'z'];
@@ -22,7 +22,8 @@ export const XYZ_KEYS = ['x', 'y', 'z'];
 // res: the adjustment (pointStat with g, H); items: [{ ts, cov }] of the control points in order
 export function observationTests(res, items, { tsUnit = 'm', diagonal = false, alpha0 = 0.001, power = 0.8 } = {}) {
   const r = res.r, s0 = Math.sqrt(res.sigma0sq);
-  const crit = { w: wCritical(alpha0), tau: tauCritical(alpha0, r), delta0: delta0(alpha0, power), T: chi2Inv(1 - alpha0, 3), alpha0, power, r };
+  const bm3 = bMethod(3, alpha0, power);
+  const crit = { w: wCritical(alpha0), tau: tauCritical(alpha0, r), delta0: bm3.delta0, T: bm3.crit, alpha3: bm3.alphaQ, alpha0, power, r };
   const f = unitFactor('m', tsUnit);
   const points = items.map(({ ts, cov }, i) => {
     const { g, H, T } = res.pointStat[i];

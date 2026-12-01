@@ -583,7 +583,7 @@ const app = {
                 </table>
             </div>
             <p class="text-[11px] text-stone-500 mt-2">Valor crítico |w| &gt; <span class="font-mono">${this.result.critW.toFixed(3)}</span>
-               (&alpha;<sub>0</sub> = ${this.settings.alpha0Pct}%) · &Sigma;r = <span class="font-mono">${this.result.obsData.reduce((s, o) => s + o.r, 0).toFixed(3)}</span>
+               (&alpha;<sub>0</sub> = ${this.settings.alpha0Pct}%, poder &gamma;<sub>0</sub> = ${this.result.powerPct}%, &delta;<sub>0</sub> = <span class="font-mono">${this.result.delta0.toFixed(3)}</span>) · &Sigma;r = <span class="font-mono">${this.result.obsData.reduce((s, o) => s + o.r, 0).toFixed(3)}</span>
                = graus de liberdade (${this.result.dof}).</p>`;
     },
 
@@ -1036,6 +1036,19 @@ const app = {
         document.getElementById('gaugeHint').textContent = hints[this.settings.gauge] || '';
     },
 
+    _updateDelta0Info() {
+        const el = document.getElementById('delta0Info');
+        if (!el) return;
+        const a0 = (this.settings.alpha0Pct || 0.1) / 100;
+        const pwr = (this.settings.powerPct ?? 80) / 100;
+        const critW = PlanoAdjust.normInv(1 - a0 / 2);
+        const d0 = PlanoAdjust.nonCentrality1D(a0, pwr);
+        const lang = document.documentElement.lang === 'en' ? 'en' : 'pt-BR';
+        const tpl = (window.planosI18n && window.planosI18n[lang] && window.planosI18n[lang].lblBaardaCrit)
+            || '|w| crítico = {critW}; δ₀ = {delta0} (erro mínimo detectável ∇₀ = δ₀ σ / √r).';
+        el.textContent = tpl.replace('{critW}', critW.toFixed(3)).replace('{delta0}', d0.toFixed(3));
+    },
+
     updateSettings(silent) {
         const g = id => parseFloat(document.getElementById(id).value);
         const s = this.settings;
@@ -1047,12 +1060,13 @@ const app = {
         s.alphaPct = g('setAlpha');
         s.alpha0Pct = g('setAlpha0');
         s.sigmaRuleK = g('setSigmaK');
-        s.nonCentrality = g('setDelta0');
+        s.powerPct = g('setPower');
         s.ransacIters = Math.round(g('setRansacIters'));
         s.ransacThreshMm = g('setRansacThresh');
         s.maxIter = Math.round(g('setMaxIter'));
         s.tol = g('setTol');
 
+        this._updateDelta0Info();
         if (silent === true) return;
         if (this.points.length) {
             PlanoIO.refreshStochastic(this.points, s);
@@ -1066,7 +1080,7 @@ const app = {
         const set = (id, v) => { document.getElementById(id).value = v; };
         set('setSigAng', d.sigAngSec); set('setEdmMm', d.edmMm); set('setEdmPpm', d.edmPpm);
         set('setAlpha', d.alphaPct); set('setAlpha0', d.alpha0Pct); set('setSigmaK', d.sigmaRuleK);
-        set('setDelta0', d.nonCentrality); set('setRansacIters', d.ransacIters);
+        set('setPower', d.powerPct); set('setRansacIters', d.ransacIters);
         set('setRansacThresh', d.ransacThreshMm); set('setMaxIter', d.maxIter); set('setTol', d.tol);
         this.updateSettings();
     },

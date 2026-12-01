@@ -310,6 +310,73 @@
         return t * Math.sqrt(dof) / Math.sqrt(dof - 1 + t * t);
     }
 
+    function normCdf(x) {
+        const z = Math.abs(x);
+        if (z > 10) return x > 0 ? 1 : 0;
+        let term = z, sum = z;
+        for (let i = 1; i < 1000; i++) {
+            term *= (z * z) / (2 * i + 1);
+            sum += term;
+            if (term <= sum * Number.EPSILON) break;
+        }
+        const half = Math.min(0.5, (Math.exp((-z * z) / 2) / Math.sqrt(2 * Math.PI)) * sum);
+        return x >= 0 ? 0.5 + half : 0.5 - half;
+    }
+
+    // Parâmetro de não-centralidade δ0 exato para teste bilateral 1D (α0, poder γ0)
+    function nonCentrality1D(alpha0, power = 0.80) {
+        const k = normInv(1 - alpha0 / 2);
+        let lo = 0, hi = k + normInv(power) + 2;
+        for (let i = 0; i < 80; i++) {
+            const mid = 0.5 * (lo + hi);
+            const pow = normCdf(-k - mid) + 1 - normCdf(k - mid);
+            if (pow < power) lo = mid; else hi = mid;
+        }
+        return 0.5 * (lo + hi);
+    }
+
+    function nonCentralChi2CDF(x, k, lambda) {
+        if (x <= 0) return 0;
+        if (lambda <= 0) return chi2CDF(x, k);
+        const halfLam = 0.5 * lambda;
+        const mode = Math.max(0, Math.floor(halfLam));
+        const terms = [];
+        const poissonLog = j => -halfLam + j * Math.log(halfLam) - logGamma(j + 1);
+        const pushTerm = j => {
+            const w = Math.exp(poissonLog(j));
+            if (w < 1e-16) return false;
+            terms.push(w * chi2CDF(x, k + 2 * j));
+            return true;
+        };
+        pushTerm(mode);
+        for (let j = mode + 1; j < mode + 500; j++) if (!pushTerm(j)) break;
+        for (let j = mode - 1; j >= 0; j--) if (!pushTerm(j)) break;
+        return Math.min(1, Math.max(0, terms.reduce((a, b) => a + b, 0)));
+    }
+
+    function nonCentralChi2Inv(p, k, lambda) {
+        if (p <= 0) return 0;
+        if (p >= 1) return Infinity;
+        if (lambda <= 0) return chi2Inv(p, k);
+        let hi = k + lambda + 10 * Math.sqrt(2 * (k + 2 * lambda));
+        while (nonCentralChi2CDF(hi, k, lambda) < p) hi *= 2;
+        let lo = 0;
+        for (let i = 0; i < 90; i++) {
+            const mid = 0.5 * (lo + hi);
+            if (nonCentralChi2CDF(mid, k, lambda) < p) lo = mid; else hi = mid;
+        }
+        return 0.5 * (lo + hi);
+    }
+
+    // Método-B de Baarda: acopla teste χ²(q) mantendo mesma não-centralidade λ0 = δ0² e poder γ0
+    function bMethod(q, alpha0 = 0.001, power = 0.80) {
+        const d0 = nonCentrality1D(alpha0, power);
+        const lambda0 = d0 * d0;
+        const crit = nonCentralChi2Inv(1 - power, q, lambda0);
+        const alphaQ = 1 - chi2CDF(crit, q);
+        return { crit, alphaQ, delta0: d0, lambda0 };
+    }
+
     // ---------------------------------------------------------------- geometria
     function wrap2Pi(rad) { return ((rad % TWO_PI) + TWO_PI) % TWO_PI; }
     function wrapPi(rad) { const w = wrap2Pi(rad); return w > Math.PI ? w - TWO_PI : w; }
@@ -1040,7 +1107,7 @@
         const chi2upp = dof > 0 ? chi2Inv(1 - alpha / 2, dof) : NaN;
         const globalPass = dof > 0 ? (VtPV >= chi2low && VtPV <= chi2upp) : null;
         const critW = normInv(1 - alpha0 / 2);
-        const delta0 = critW + normInv(S.powerPct / 100);
+        const delta0 = nonCentrality1D(alpha0, S.powerPct / 100);
         const tauCrit = tauCritical(alpha0, dof);
 
         // Diagonal de Q_V por visada: Σ Bᵀ (M⁻¹ - M⁻¹ A Q Aᵀ M⁻¹) B Σ
@@ -1376,8 +1443,8 @@
             if (!f || !l) return { model, available: false };
             const dV = f.res.VtPV - l.res.VtPV, ddof = f.res.dof - l.res.dof;
             if (ddof <= 0) return { model, available: true, applicable: false, dV, ddof };
-            const crit = chi2Inv(1 - S.alphaPct / 100, ddof);
-            return { model, available: true, applicable: true, dV, ddof, crit, pass: dV <= crit };
+            const bm = bMethod(ddof, (S.alpha0Pct || 0.1) / 100, (S.powerPct ?? 80) / 100);
+            return { model, available: true, applicable: true, dV, ddof, crit: bm.crit, alphaQ: bm.alphaQ, pass: dV <= bm.crit };
         });
         return { runs, refLabel: ref ? ref.label : null, compat };
     }
@@ -1432,7 +1499,7 @@
     return {
         ARCSEC, DEG, TWO_PI, COMP, CONF_LABELS, term,
         linalg,
-        logGamma, regularizedGammaP, chi2CDF, chi2Inv, normInv, tCDF, tInv, tauCritical,
+        logGamma, regularizedGammaP, chi2CDF, chi2Inv, normInv, normCdf, nonCentrality1D, nonCentralChi2CDF, nonCentralChi2Inv, bMethod, tCDF, tInv, tauCritical,
         wrap2Pi, wrapPi, polarToDelta, conditionF, jacobianB, omegaColumn, obsSigmas,
         observationF, observationJacobian, MODEL_LABELS, DATUM_LABELS, VARIANTS,
         NetworkError, fitStationPose, applyPose, buildNetwork, approximate, linearize,

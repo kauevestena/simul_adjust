@@ -50,12 +50,13 @@
         <option value="ang" id="optAng">Derived horizontal angle + distances</option>
       </select>
     </label>
-    <label><span id="labelAlpha">Global test alpha</span><input id="alpha" type="number" value="0.05" step="0.001"></label>
-    <label><span id="labelWlim">Data snooping |w| threshold</span><input id="wlim" type="number" value="3.0" step="0.1"></label>
-    <label><span id="labelDelta0">delta0 for MDB/MDS</span><input id="delta0" type="number" value="4.13" step="0.01"></label>
+    <label><span id="labelAlpha">Global test alpha</span><input id="alpha" type="number" value="0.05" min="0.001" max="0.25" step="0.005"></label>
+    <label><span id="labelAlpha0">Data snooping alpha0</span><input id="alpha0" type="number" value="0.001" min="0.00001" max="0.2" step="0.0005"></label>
+    <label><span id="labelPower">Test power (gamma0)</span><input id="power" type="number" value="0.80" min="0.50" max="0.99" step="0.05"></label>
     <label><span id="labelMcN">MC samples</span><input id="mcN" type="number" value="300" step="1" min="10" max="2000"></label>
     <label><span id="labelSeed">MC seed</span><input id="seed" type="number" value="12345" step="1"></label>
   </div>
+  <p id="baardaReadout" class="hint" style="margin-top:.35rem;margin-bottom:.65rem;font-family:monospace;"></p>
   <div class="grid two">
     <fieldset><legend id="legStations">Known stations</legend>
       <div class="grid two">

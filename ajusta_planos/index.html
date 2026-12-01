@@ -608,12 +608,12 @@
                                             step="0.1" onchange="app.updateSettings()">
                                     </div>
                                     <div>
-                                        <label class="field-label" for="setDelta0">&delta;<sub>0</sub> (não
-                                            centralidade)</label>
-                                        <input id="setDelta0" type="number" class="field" value="2.8" min="1" max="6"
-                                            step="0.1" onchange="app.updateSettings()">
+                                        <label class="field-label" for="setPower">Poder &gamma;<sub>0</sub> (%)</label>
+                                        <input id="setPower" type="number" class="field" value="80" min="50" max="99.9"
+                                            step="1" onchange="app.updateSettings()">
                                     </div>
                                 </div>
+                                <p id="delta0Info" class="text-[11px] text-stone-500"></p>
                                 <div class="grid grid-cols-2 gap-2">
                                     <div>
                                         <label class="field-label" for="setRansacIters">RANSAC — iterações</label>

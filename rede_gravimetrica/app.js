@@ -79,6 +79,12 @@ const app = {
 
         const alphaLabel = document.querySelector('label[for="aprioriAlpha"]');
         if (alphaLabel) alphaLabel.textContent = t('significanceLevel');
+        const alpha0Label = document.querySelector('label[for="aprioriAlpha0"]');
+        if (alpha0Label) alpha0Label.innerHTML = t('dataSnoopingAlpha0').replace('α₀', '&alpha;<sub>0</sub>');
+        const powerLabel = document.querySelector('label[for="aprioriPower"]');
+        if (powerLabel) powerLabel.innerHTML = t('powerLabel').replace('γ₀', '&gamma;<sub>0</sub>');
+        const wDisp = document.getElementById('wTestLimitDisplay');
+        if (wDisp) wDisp.textContent = `(${t('critLimit')}${this.CRIT_W_TEST.toFixed(2)}, α₀ = ${this.ALPHA0_PCT}%)`;
 
         const tabMapBtn = document.getElementById('tabMapBtn');
         if (tabMapBtn) tabMapBtn.innerHTML = `&#9635; ${t('tabMapView')}`;
@@ -149,7 +155,7 @@ const app = {
             thsRel[3].textContent = t('colQuality');
         }
         const relFoot = document.querySelector('#tableReliability')?.parentElement?.parentElement?.querySelector('p');
-        if (relFoot) relFoot.innerHTML = t('reliabilityFootnote');
+        if (relFoot) relFoot.innerHTML = t('reliabilityFootnote').replace('{power}', this.POWER_PCT ?? 80);
 
         const coordH2 = document.querySelector('#tableCoords')?.parentElement?.parentElement?.querySelector('h2');
         if (coordH2) coordH2.textContent = t('coordsTitle');
@@ -236,11 +242,13 @@ const app = {
     _mouseDownPos: null,
     _DRAG_THRESHOLD: 5,
 
-    // Constants
+    // Constants (Baarda 1968 / Teunissen 2006 defaults: alpha=5%, alpha0=0.1%, power=80%)
     SIGMA_DIST_MM: 5, // mm / sqrt(km)
     ALPHA_PCT: 5,
-    CRIT_W_TEST: 2.5758, // Z for 1 - alpha/2
-    NON_CENTRALITY: 3.4174, // Z(1-alpha/2) + Z(beta=0.8)
+    ALPHA0_PCT: 0.1,
+    POWER_PCT: 80,
+    CRIT_W_TEST: 3.2905267315, // Z for 1 - alpha0/2
+    NON_CENTRALITY: 4.1321479651, // Exact two-sided delta0 for (alpha0=0.1%, power=80%)
 
     init() {
         // Inicializa o MapLibre GL JS
@@ -322,6 +330,10 @@ const app = {
             aprioriAlpha.value = 5;
             document.getElementById('aprioriAlphaVal').textContent = '5.0%';
         }
+        const aprioriAlpha0 = document.getElementById('aprioriAlpha0');
+        if (aprioriAlpha0) aprioriAlpha0.value = '0.1';
+        const aprioriPower = document.getElementById('aprioriPower');
+        if (aprioriPower) aprioriPower.value = '80';
 
         this.updateLanguageUI();
         this.updateApriori();
@@ -331,15 +343,24 @@ const app = {
 
     updateApriori() {
         const alphaEl = document.getElementById('aprioriAlpha');
+        const alpha0El = document.getElementById('aprioriAlpha0');
+        const powerEl = document.getElementById('aprioriPower');
 
-        if (alphaEl) {
-            this.ALPHA_PCT = parseFloat(alphaEl.value);
-            const alpha = this.ALPHA_PCT / 100;
-            this.CRIT_W_TEST = this.normInv(1 - alpha / 2);
-            this.NON_CENTRALITY = this.CRIT_W_TEST + 0.8416212335; // Power 80% (Z_0.8)
-            const wDisp = document.getElementById('wTestLimitDisplay');
-            if (wDisp) wDisp.textContent = `(${this.t('critLimit')}${this.CRIT_W_TEST.toFixed(2)})`;
-        }
+        if (alphaEl) this.ALPHA_PCT = parseFloat(alphaEl.value);
+        if (alpha0El) this.ALPHA0_PCT = parseFloat(alpha0El.value);
+        if (powerEl) this.POWER_PCT = parseFloat(powerEl.value);
+
+        const alpha0 = this.ALPHA0_PCT / 100;
+        const power = this.POWER_PCT / 100;
+        this.CRIT_W_TEST = this.normInv(1 - alpha0 / 2);
+        this.NON_CENTRALITY = this.nonCentrality1D(alpha0, power);
+
+        const wDisp = document.getElementById('wTestLimitDisplay');
+        if (wDisp) wDisp.textContent = `(${this.t('critLimit')}${this.CRIT_W_TEST.toFixed(2)}, α₀ = ${this.ALPHA0_PCT}%)`;
+        const bSum = document.getElementById('baardaSummary');
+        if (bSum) bSum.innerHTML = `|w|<sub>c</sub> = ${this.CRIT_W_TEST.toFixed(2)} &middot; &delta;<sub>0</sub> = ${this.NON_CENTRALITY.toFixed(2)}`;
+        const relFoot = document.querySelector('#tableReliability')?.parentElement?.parentElement?.querySelector('p');
+        if (relFoot) relFoot.innerHTML = this.t('reliabilityFootnote').replace('{power}', this.POWER_PCT);
 
         if (!this.observations) return;
 
@@ -594,6 +615,30 @@ const app = {
             q = Math.sqrt(-2 * Math.log(1 - p));
             return -(((((c1 * q + c2) * q + c3) * q + c4) * q + c5) * q + c6) / ((((d1 * q + d2) * q + d3) * q + d4) * q + 1);
         }
+    },
+
+    normCdf(x) {
+        const z = Math.abs(x);
+        if (z > 10) return x > 0 ? 1 : 0;
+        let term = z, sum = z;
+        for (let i = 1; i < 1000; i++) {
+            term *= (z * z) / (2 * i + 1);
+            sum += term;
+            if (term <= sum * Number.EPSILON) break;
+        }
+        const half = Math.min(0.5, (Math.exp((-z * z) / 2) / Math.sqrt(2 * Math.PI)) * sum);
+        return x >= 0 ? 0.5 + half : 0.5 - half;
+    },
+
+    nonCentrality1D(alpha0, power) {
+        const c = this.normInv(1 - alpha0 / 2);
+        let lo = 0, hi = Math.max(20, c + 10);
+        for (let i = 0; i < 80; i++) {
+            const d = (lo + hi) / 2;
+            const prob = this.normCdf(-c - d) + (1 - this.normCdf(c - d));
+            if (prob < power) lo = d; else hi = d;
+        }
+        return (lo + hi) / 2;
     },
 
     injectOutlier() {

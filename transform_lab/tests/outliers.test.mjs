@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { tInv, tCDF, tauCritical, wCritical, delta0, chi2Inv } from '../core/stats.mjs';
+import { tInv, tCDF, tauCritical, wCritical, delta0, chi2Inv, bMethod } from '../core/stats.mjs';
 import { run, adjust } from '../core/pipeline.mjs';
 import { detectOutliers } from '../core/outliers.mjs';
 import { buildImported, applyBlunders } from '../core/io.mjs';
@@ -18,7 +18,11 @@ test('Student t and the critical values of the tests', () => {
   close(tInv(0.995, 20), 2.845340, 1e-6, 't(0.995; 20)');
   close(tCDF(tInv(0.9, 5), 5), 0.9, 1e-10);
   close(wCritical(0.001), 3.290527, 1e-5, 'z(1 − 0.001/2)');
-  close(delta0(0.001, 0.8), 3.290527 + 0.841621, 1e-5, 'δ0 for α0 = 0.1 %, β0 = 80 %');
+  close(delta0(0.001, 0.8), 4.132148, 1e-5, 'δ0 exact for α0 = 0.1 %, β0 = 80 %');
+  close(delta0(0.05, 0.8), 2.801582, 1e-5, 'δ0 exact for α0 = 5 %, β0 = 80 %');
+  const bm3 = bMethod(3, 0.001, 0.8);
+  close(bm3.crit, 12.6335, 1e-3, 'B-method χ²(3) critical');
+  close(bm3.alphaQ, 0.00550, 1e-4, 'B-method α3');
   const t = tInv(0.975, 9);
   close(tauCritical(0.05, 10), t * Math.sqrt(10) / Math.sqrt(9 + t * t), 1e-12, 'Pope τ_c');
   close(tauCritical(0.001, 5000), wCritical(0.001), 2e-3, 'τ_c → z for large r');
@@ -78,6 +82,7 @@ test('iterative data snooping finds a 20 σ distance blunder, and S is its worst
 test('ATV-AJ: RANSAC isolates the shifted block exactly; snooping removes the block first; τ is masked', async () => {
   const ds = atv('ATV-AJ.csv'), cfg = { checkPct: 0 };
   const r = await detectOutliers(ds, cfg, 'ransac');
+  close(r.detail.crit, bMethod(3, 0.001, 0.8).crit, 1e-6, 'RANSAC uses B-method χ²(3) critical');
   assert.deepEqual([...r.flagged].sort(), [...BLOCK].sort());
   const s = await detectOutliers(ds, cfg, 'snooping');
   assert.deepEqual(s.flagged.slice(0, BLOCK.length).sort(), [...BLOCK].sort(), `snooping order ${s.flagged}`);

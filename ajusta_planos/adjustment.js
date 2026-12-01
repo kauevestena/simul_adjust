@@ -298,6 +298,31 @@
         return -(((((c1 * q + c2) * q + c3) * q + c4) * q + c5) * q + c6) / ((((d1 * q + d2) * q + d3) * q + d4) * q + 1);
     }
 
+    function normCdf(x) {
+        const z = Math.abs(x);
+        if (z > 10) return x > 0 ? 1 : 0;
+        let term = z, sum = z;
+        for (let i = 1; i < 1000; i++) {
+            term *= (z * z) / (2 * i + 1);
+            sum += term;
+            if (term <= sum * Number.EPSILON) break;
+        }
+        const half = Math.min(0.5, (Math.exp((-z * z) / 2) / Math.sqrt(2 * Math.PI)) * sum);
+        return x >= 0 ? 0.5 + half : 0.5 - half;
+    }
+
+    // Parâmetro de não-centralidade δ0 de Baarda para teste bilateral 1D (α0, poder γ0)
+    function nonCentrality1D(alpha0, power = 0.80) {
+        const k = normInv(1 - alpha0 / 2);
+        let lo = 0, hi = k + normInv(power) + 2;
+        for (let i = 0; i < 80; i++) {
+            const mid = 0.5 * (lo + hi);
+            const pow = normCdf(-k - mid) + 1 - normCdf(k - mid);
+            if (pow < power) lo = mid; else hi = mid;
+        }
+        return 0.5 * (lo + hi);
+    }
+
     // ---------------------------------------------------------------- geometria do plano
 
     // Plano por 3 pontos (produto vetorial), usado pelo RANSAC
@@ -533,6 +558,10 @@
         const globalPass = VtPV >= chi2low && VtPV <= chi2upp;
 
         const critW = normInv(1 - (settings.alpha0Pct / 100) / 2);
+        const powerPct = Number.isFinite(settings.powerPct) ? settings.powerPct : 80;
+        const delta0 = Number.isFinite(settings.powerPct)
+            ? nonCentrality1D((settings.alpha0Pct || 0.1) / 100, powerPct / 100)
+            : (Number.isFinite(settings.nonCentrality) ? settings.nonCentrality : nonCentrality1D((settings.alpha0Pct || 0.1) / 100, 0.80));
         const nrm = linalg.norm([X0[0], X0[1], X0[2]]);
 
         // Diagonal do cofator dos correlatos: Q_K = M^-1 - M^-1 A Q A^T M^-1
@@ -542,7 +571,7 @@
             const r = Math.min(1, Math.max(0, qk * Mdiag[i]));
             const w = qk > 1e-300 ? K[i] / Math.sqrt(qk) : NaN;
             const reliable = r > 1e-9 && Number.isFinite(r);
-            const mdb = reliable ? settings.nonCentrality * Math.sqrt(Mdiag[i]) / Math.sqrt(r) : null;
+            const mdb = reliable ? delta0 * Math.sqrt(Mdiag[i]) / Math.sqrt(r) : null;
             // Distância ortogonal assinada do ponto OBSERVADO ao plano ajustado
             const d = (X0[0] * Lb[i][0] + X0[1] * Lb[i][1] + X0[2] * Lb[i][2] + X0[3]) / nrm;
             return {
@@ -566,7 +595,7 @@
             pinQuality: gauge === 'reduction' ? pinQuality(initialX0, pinIndex) : null,
             iterations, converged,
             m, dof, VtPV, sigma02, sigma0,
-            chi2low, chi2upp, globalPass, critW,
+            chi2low, chi2upp, globalPass, critW, delta0, powerPct,
             normaN: nrm,
             SigmaXa, Q, N,
             eigN: linalg.eigSym(N).values,
@@ -794,7 +823,7 @@
 
     return {
         linalg,
-        logGamma, regularizedGammaP, chi2CDF, chi2Inv, normInv,
+        logGamma, regularizedGammaP, chi2CDF, chi2Inv, normInv, normCdf, nonCentrality1D,
         incompleteBeta, tCDF, tInv,
         plane3points, initialPlanePCA, classifyPlane,
         GAUGES, PARAM_NAMES, resolvePinIndex, pinQuality, solveGauge, compareGauges,

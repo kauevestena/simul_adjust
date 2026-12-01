@@ -27,7 +27,9 @@ export const i18n = {
         aprioriParamsTitle: "Parâmetros Estocásticos a Priori:",
         sigmaDistLabel: "Distâncias (σ_d)",
         sigmaDirLabel: "Direções (σ_az)",
-        significanceLevel: "Nível de Significância (α)",
+        significanceLevel: "Significância Global (α)",
+        dataSnoopingAlpha0: "Data Snooping (α₀)",
+        powerLabel: "Poder (γ₀)",
         varianceFactor: "Fator de Variância (σ²₀):",
 
         // Global Test
@@ -92,7 +94,7 @@ export const i18n = {
         qualGood: "Boa",
         qualMedium: "Média",
         qualCritical: "Crítica (Sem Controle)",
-        reliabilityFootnote: "<strong>r (0 a 1):</strong> Contribuição da observação para a redundância do sistema.<br><strong>∇₀l:</strong> O menor erro grosseiro que o sistema consegue detectar estatisticamente com 80% de probabilidade.",
+        reliabilityFootnote: "<strong>r (0 a 1):</strong> Contribuição da observação para a redundância do sistema.<br><strong>∇₀l:</strong> O menor erro grosseiro que o sistema consegue detectar estatisticamente com {power}% de probabilidade (Baarda).",
 
         // Coordinates Table
         coordsTitle: "Coordenadas Ajustadas & Confiabilidade Externa",
@@ -169,7 +171,9 @@ export const i18n = {
         aprioriParamsTitle: "A Priori Stochastic Parameters:",
         sigmaDistLabel: "Distances (σ_d)",
         sigmaDirLabel: "Directions (σ_az)",
-        significanceLevel: "Significance Level (α)",
+        significanceLevel: "Global Significance (α)",
+        dataSnoopingAlpha0: "Data Snooping (α₀)",
+        powerLabel: "Power (γ₀)",
         varianceFactor: "Variance Factor (σ²₀):",
 
         // Global Test
@@ -234,7 +238,7 @@ export const i18n = {
         qualGood: "Good",
         qualMedium: "Medium",
         qualCritical: "Critical (Uncontrolled)",
-        reliabilityFootnote: "<strong>r (0 to 1):</strong> Observation contribution to overall system redundancy.<br><strong>∇₀l:</strong> Smallest gross error detectable statistically with 80% test power.",
+        reliabilityFootnote: "<strong>r (0 to 1):</strong> Observation contribution to overall system redundancy.<br><strong>∇₀l:</strong> Smallest gross error statistically detectable with {power}% test power (Baarda).",
 
         // Coordinates Table
         coordsTitle: "Adjusted Coordinates & External Reliability",

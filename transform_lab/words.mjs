@@ -133,7 +133,7 @@ export const words = {
   'h.moreSettings': ['Mais opções na aba ⚙ Configurações.', 'More options in the ⚙ Settings tab.'],
   'h.step3': ['Desative os pontos marcados (ou desmarque <strong>Ativo</strong> na aba ☰ Pontos) e reexecute.', 'Deactivate the flagged points (or untick <strong>Active</strong> in the ☰ Points tab) and run again.'],
   'h.step4': ['Reexecute o ajustamento quantas vezes forem necessárias.', 'Run the adjustment again as many times as needed.'],
-  'h.crit': ['|w| crítico = {w} (α₀ = {a0} %) · τ<sub>c</sub> = {tau} · δ₀ = {d0} · χ²(3) = {T}', 'critical |w| = {w} (α₀ = {a0} %) · τ<sub>c</sub> = {tau} · δ₀ = {d0} · χ²(3) = {T}'],
+  'h.crit': ['|w| crítico = {w} (α₀ = {a0} %) · τ<sub>c</sub> = {tau} · δ₀ = {d0} · χ²(3) = {T} (Método-B α₃ = {a3} %)', 'critical |w| = {w} (α₀ = {a0} %) · τ<sub>c</sub> = {tau} · δ₀ = {d0} · χ²(3) = {T} (B-method α₃ = {a3} %)'],
   'h.critWaiting': ['Os valores críticos aparecem após o ajustamento.', 'The critical values appear after the adjustment.'],
   'h.settingsExplain': ['<p><strong>Por que um botão.</strong> Alterar dados ou configurações não recalcula nada: o resultado anterior é descartado e o passo 1 fica âmbar até ▶ Executar ajustamento.</p><p><strong>Testes.</strong> O teste global usa α; os testes de outlier usam α₀ (tipicamente 0,1 %), porque se aplicam a cada observação.</p>', '<p><strong>Why a button.</strong> Changing data or settings computes nothing: the previous result is discarded and step 1 stays amber until ▶ Run adjustment.</p><p><strong>Tests.</strong> The global test uses α; the outlier tests use α₀ (typically 0.1 %), since they are applied to every observation.</p>'],
   'h.reliability': ['<strong>w</strong>: resíduo normalizado de Baarda (σ₀ a priori). <strong>τ</strong>: w/σ̂₀ (Pope). <strong>r</strong>: número de redundância (0 a 1). <strong>∇₀</strong>: menor erro grosseiro detectável (α₀, β₀). Testadas as observações brutas Hz, Z e S de cada ponto de controle.', '<strong>w</strong>: Baarda’s normalized residual (σ₀ a priori). <strong>τ</strong>: w/σ̂₀ (Pope). <strong>r</strong>: redundancy number (0 to 1). <strong>∇₀</strong>: minimal detectable error (α₀, β₀). The raw observations Hz, Z and S of each control point are tested.'],
@@ -282,13 +282,13 @@ export const words = {
   'pl.fail': ['plano não ajustado', 'plane not adjusted'],
 
   // ---- reliability panel
-  'rel.crit': ['Valores críticos: |w| > {w} (α₀ = {a0} %), τ<sub>c</sub> = {tau} (r = {r}), δ₀ = {d0} (β₀ = {p} %), χ²(3) = {T}.', 'Critical values: |w| > {w} (α₀ = {a0} %), τ<sub>c</sub> = {tau} (r = {r}), δ₀ = {d0} (β₀ = {p} %), χ²(3) = {T}.'],
+  'rel.crit': ['Valores críticos: |w| > {w} (α₀ = {a0} %), τ<sub>c</sub> = {tau} (r = {r}), δ₀ = {d0} (β₀ = {p} %), χ²(3) = {T} (Método-B, α₃ = {a3} %).', 'Critical values: |w| > {w} (α₀ = {a0} %), τ<sub>c</sub> = {tau} (r = {r}), δ₀ = {d0} (β₀ = {p} %), χ²(3) = {T} (B-method, α₃ = {a3} %).'],
   'rel.worst': ['Observações com maior <span class="nc">|w|</span>', 'Observations with the largest <span class="nc">|w|</span>'], 'rel.obs': ['Obs.', 'Obs.'], 'rel.value': ['Estatística', 'Statistic'], 'rel.critical': ['Crítico', 'Critical'],
   'rel.detection': ['Detecção: {method}', 'Detection: {method}'], 'rel.history': ['Rodadas do data snooping', 'Data snooping rounds'], 'rel.removed': ['Removido', 'Removed'],
   'rel.snoop': ['{rounds} rodada(s); |w| crítico {crit}. Cada rodada reajusta sem o pior ponto.', '{rounds} round(s); critical |w| {crit}. Every round adjusts again without the worst point.'],
   'rel.tau': ['τ<sub>c</sub> = {crit} com σ̂₀² = {s0}: um σ̂₀ inflado pelos próprios erros esconde-os (mascaramento).', 'τ<sub>c</sub> = {crit} with σ̂₀² = {s0}: a σ̂₀ inflated by the errors themselves hides them (masking).'],
   'rel.ksigma': ['|v|/σ > {k} com o σ nominal.', '|v|/σ > {k} with the nominal σ.'],
-  'rel.ransac': ['Consenso de {c} de {n} pontos (limiar {k}σ, {it} amostras); {out} fora do consenso testados contra χ²(3) = {crit} após reajustar.', 'Consensus of {c} out of {n} points (threshold {k}σ, {it} samples); {out} outside the consensus tested against χ²(3) = {crit} after re-adjusting.'],
+  'rel.ransac': ['Consenso de {c} de {n} pontos (limiar {k}σ, {it} amostras); {out} fora do consenso testados contra χ²(3) = {crit} (Método-B α₃ = {a3} %) após reajustar.', 'Consensus of {c} out of {n} points (threshold {k}σ, {it} samples); {out} outside the consensus tested against χ²(3) = {crit} (B-method α₃ = {a3} %) after re-adjusting.'],
   'rel.stop.none': ['nenhum |w| acima do crítico', 'no |w| above the critical value'], 'rel.stop.minPoints': ['mínimo de pontos de controle', 'minimum number of control points'], 'rel.stop.essential': ['ponto essencial mantido', 'essential point kept'],
 
   // ---- results tab

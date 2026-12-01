@@ -285,7 +285,7 @@ function renderInjInfo() {
 function renderCritHint() {
   const o = state.cfg.outliers;
   $('critHint').innerHTML = result?.ok
-    ? t('h.crit', { w: fmt(result.tests.crit.w, 2), tau: fmt(result.tests.crit.tau, 2), d0: fmt(result.tests.crit.delta0, 2), T: fmt(result.tests.crit.T, 2), a0: fmtSig(o.alpha0 * 100, 3) })
+    ? t('h.crit', { w: fmt(result.tests.crit.w, 2), tau: fmt(result.tests.crit.tau, 2), d0: fmt(result.tests.crit.delta0, 2), T: fmt(result.tests.crit.T, 2), a0: fmtSig(o.alpha0 * 100, 3), a3: fmtSig(result.tests.crit.alpha3 * 100, 3) })
     : t('h.critWaiting');
 }
 
@@ -419,11 +419,11 @@ function renderReliability() {
   const rows = result.points.filter(p => p.role === 'control').flatMap(p => p.obs.map(o => ({ p, o })))
     .filter(x => Number.isFinite(x.o.w)).sort((a, b) => Math.abs(b.o.w) - Math.abs(a.o.w)).slice(0, 8)
     .map(({ p, o }) => [p.name + (flagged.has(p.name) ? ' <span class="badge badge-out">OUTLIER</span>' : ''), ...cells(o, obsConv(o))]);
-  let html = `<p class="note">${t('rel.crit', { w: fmt(c.w, 2), a0: fmtSig(c.alpha0 * 100, 3), tau: fmt(c.tau, 2), r: c.r, d0: fmt(c.delta0, 2), p: fmtSig(c.power * 100, 3), T: fmt(c.T, 2) })}</p>`;
+  let html = `<p class="note">${t('rel.crit', { w: fmt(c.w, 2), a0: fmtSig(c.alpha0 * 100, 3), tau: fmt(c.tau, 2), r: c.r, d0: fmt(c.delta0, 2), p: fmtSig(c.power * 100, 3), T: fmt(c.T, 2), a3: fmtSig(c.alpha3 * 100, 3) })}</p>`;
   html += `<h3 class="subhead" style="margin-top:12px">${t('rel.worst')}</h3>` + tbl([t('p.name'), t('rel.obs'), ...['v', 'w', 'τ', 'r', '∇₀'].map(nc)], rows);
   if (detection) {
     const d = detection, m = plain(`o.${d.method}`);
-    const detail = d.method === 'ransac' && !d.detail.error ? t('rel.ransac', { c: d.detail.consensus, n: d.detail.total, k: d.detail.ransacK ?? d.detail.k, it: d.detail.iterations, out: d.detail.outside.length, crit: fmt(d.detail.crit, 2) })
+    const detail = d.method === 'ransac' && !d.detail.error ? t('rel.ransac', { c: d.detail.consensus, n: d.detail.total, k: d.detail.ransacK ?? d.detail.k, it: d.detail.iterations, out: d.detail.outside.length, crit: fmt(d.detail.crit, 2), a3: fmtSig(d.detail.alpha3 * 100, 3) })
       : d.method === 'snooping' ? t('rel.snoop', { rounds: d.detail.rounds, crit: fmt(d.detail.crit, 2) })
         : d.method === 'tau' ? t('rel.tau', { crit: fmt(d.detail.crit, 2), s0: fmt(d.detail.sigma0sq, 2) })
           : d.method === 'ksigma' ? t('rel.ksigma', { k: d.detail.k }) : '';

@@ -375,7 +375,9 @@
             <p>As injunções que os pontos fixos impõem além do datum mínimo só aumentam \(V^TPV\) se as
                 coordenadas fixas discordarem das observações. Sob a hipótese de que são compatíveis,</p>
             <div class="eq">$$\Delta V^TPV = V^TPV_{\text{fixos}} - V^TPV_{\text{livre}} \ \sim\ \chi^2_{\nu_{\text{fixos}} - \nu_{\text{livre}}}$$</div>
-            <p>Na amostra \(\Delta V^TPV = 0\) com 2 graus — os fixos saíram das próprias visadas. Com coordenadas
+            <p>Na amostra \(\Delta V^TPV = 0\) com 2 graus — os fixos saíram das próprias visadas. O limiar crítico
+                é acoplado ao data snooping pelo Método-B de Baarda (mesmo \(\lambda_0 = \delta_0^2\) e poder
+                \(\gamma_0\), o que ajusta \(\alpha_q\) com a dimensão \(\Delta\nu\)). Com coordenadas
                 independentes (uma rede sintética, por exemplo) o teste aprova os pontos corretos e reprova um
                 ponto fixo deslocado de poucos centímetros.</p>
 
@@ -413,8 +415,9 @@
                 <li><strong>Teste \(\tau\) de Pope</strong>: \(\tau_i = \dfrac{v_i}{\hat\sigma_0 \sqrt{q_{v_i}}}\), com valor
                     crítico \(\tau_c = \dfrac{t\sqrt{\nu}}{\sqrt{\nu - 1 + t^2}}\), \(t\) de Student com \(\nu - 1\)
                     graus.</li>
-                <li><strong>Erro mínimo detectável</strong>: \(\nabla_i = \dfrac{\delta_0\,\sigma_i}{\sqrt{r_i}}\), com
-                    \(\delta_0 = z_{1-\alpha_0/2} + z_{\text{poder}}\).</li>
+                <li><strong>Erro mínimo detectável</strong>: \(\nabla_i = \dfrac{\delta_0\,\sigma_i}{\sqrt{r_i}}\), onde
+                    \(\delta_0\) (\(\approx 4{,}132\) para \(\alpha_0 = 0{,}1\,\%\) e \(\gamma_0 = 80\,\%\)) é o
+                    parâmetro de não-centralidade do Método-B de Baarda.</li>
             </ul>
 
             <!-- ===================================================== 8 -->

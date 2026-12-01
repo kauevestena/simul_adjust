@@ -36,7 +36,9 @@ export const i18n = {
         volSecData: "Dados das seis faces",
         btnVolExample: "Usar exemplo (as seis amostras)",
         btnVolUpload: "Carregar 6 faces",
-        chkGeometricChecks: "Executar conferências geométricas"
+        chkGeometricChecks: "Executar conferências geométricas",
+        lblPower: "Poder γ₀ (%)",
+        lblBaardaCrit: "|w| crítico = {critW}; δ₀ = {delta0} (erro mínimo detectável ∇₀ = δ₀ σ / √r)."
     },
 
     'en': {
@@ -71,6 +73,8 @@ export const i18n = {
         volSecData: "Six Plane Faces Data",
         btnVolExample: "Load example (all six walls/slabs)",
         btnVolUpload: "Upload 6 faces",
-        chkGeometricChecks: "Perform geometric validation checks"
+        chkGeometricChecks: "Perform geometric validation checks",
+        lblPower: "Statistical power γ₀ (%)",
+        lblBaardaCrit: "critical |w| = {critW}; δ₀ = {delta0} (minimal detectable error ∇₀ = δ₀ σ / √r)."
     }
 };

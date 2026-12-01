@@ -886,7 +886,8 @@ const app = {
             if (!c.available) return `<p><strong>${name}:</strong> ${tr('indisponível (uma das variantes falhou).', 'unavailable (one of the variants failed).')}</p>`;
             if (!c.applicable) return `<p><strong>${name}:</strong> ${tr('não se aplica — os pontos fixos não impõem injunções além do datum mínimo (gl iguais).', 'does not apply — the control points impose no constraints beyond the minimal datum (equal dof).')}</p>`;
             const dv = Math.abs(c.dV) < 1e-6 ? 0 : c.dV;
-            return `<p><strong>${name}:</strong> &Delta;V<sup>T</sup>PV = ${dv.toFixed(4)} ${tr('com', 'with')} ${c.ddof} ${tr('graus', 'degrees')}; &chi;² ${tr('crítico', 'critical')} (${this.settings.alphaPct}%) = ${c.crit.toFixed(3)} → ` +
+            const aPct = c.alphaQ != null ? (c.alphaQ * 100).toFixed(3) : this.settings.alphaPct;
+            return `<p><strong>${name}:</strong> &Delta;V<sup>T</sup>PV = ${dv.toFixed(4)} ${tr('com', 'with')} ${c.ddof} ${tr('graus', 'degrees')}; &chi;² ${tr('crítico', 'critical')} ${tr(`(Método-B, α<sub>q</sub> = ${aPct}%)`, `(B-method, α<sub>q</sub> = ${aPct}%)`)} = ${c.crit.toFixed(3)} → ` +
                 (c.pass ? `<span class="text-teal-700 font-semibold">${tr('compatíveis', 'compatible')}</span>` : `<span class="hot">${tr('INCOMPATÍVEIS', 'INCOMPATIBLE')}</span>`) + '</p>';
         }).join('');
 
@@ -1179,7 +1180,7 @@ const app = {
             if (Number.isFinite(v)) s[key] = v;
         });
         const a0 = s.alpha0Pct / 100;
-        const critW = NetAdjust.normInv(1 - a0 / 2), d0 = critW + NetAdjust.normInv(s.powerPct / 100);
+        const critW = NetAdjust.normInv(1 - a0 / 2), d0 = NetAdjust.nonCentrality1D(a0, s.powerPct / 100);
         document.getElementById('delta0Info').textContent =
             tr(`|w| crítico = ${critW.toFixed(3)}; δ₀ = ${d0.toFixed(3)} (erro mínimo detectável ∇₀ = δ₀ σ / √r).`, `critical |w| = ${critW.toFixed(3)}; δ₀ = ${d0.toFixed(3)} (minimal detectable error ∇₀ = δ₀ σ / √r).`);
         this._renderModelHint();

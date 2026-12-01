@@ -24,7 +24,7 @@
         ransacThreshMm: 6.0,// limiar de inlier do RANSAC (mm)
         maxIter: 20,        // máximo de iterações do ajustamento
         tol: 1e-10,         // critério de parada em max|X|
-        nonCentrality: 2.8  // delta0 (alpha=0.1%, poder 80%) para o erro mínimo detectável
+        powerPct: 80        // poder estatístico γ0 (%) de Baarda (δ0 = 4,132 a α0 = 0,1%)
     };
 
     // --- Conversões angulares ---
