@@ -76,7 +76,7 @@ test('theory page: equations are language-neutral (no running text inside math)'
 test('portal card exists in both languages once added to the root portal', () => {
   const portal = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
   assert.match(portal, /data-card-id="transform_lab"/);
-  const m = portal.match(/"transform_lab":\s*\{"pt-BR":\s*\{[\s\S]*?\},\s*"en":\s*\{[\s\S]*?\}\s*\}/);
+  const m = portal.match(/"transform_lab":\s*\{\s*"pt-BR":\s*\{[\s\S]*?\},\s*"en":\s*\{[\s\S]*?\}\s*\}/);
   assert.ok(m, 'cardTranslations entry with pt-BR and en');
 });
 

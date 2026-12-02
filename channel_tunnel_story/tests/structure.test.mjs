@@ -29,7 +29,8 @@ test('local page scripts and styles resolve, with an executable map implementati
 
 
 test('experimental Channel Tunnel card is within the standard portal grid',()=>{
-  const html=readFileSync(new URL('index.html',root),'utf8');
+  // The portal is auto-formatted (wrapped tags, spaced JSON), so compare with collapsed whitespace.
+  const html=readFileSync(new URL('index.html',root),'utf8').replace(/\s+/g,' ');
   const grid=html.indexOf('<main class="simulators-grid" id="simulatorsGrid">');
   const gridEnd=html.indexOf('</main>',grid);
   const card=html.indexOf('<article class="sim-card" data-card-id="channel_tunnel_story"');
@@ -40,12 +41,12 @@ test('experimental Channel Tunnel card is within the standard portal grid',()=>{
   assert.match(cardHtml,/data-status="experimental"/);
   assert.match(cardHtml,/class="badge-experimental">🧪 Experimental/);
   assert.match(cardHtml,/class="badge-development">🚧 Em desenvolvimento/);
-  assert.match(html,/"development":"🚧 Em desenvolvimento"/);
-  assert.match(html,/"development":"🚧 In development"/);
+  assert.match(html,/"development":\s*"🚧 Em desenvolvimento"/);
+  assert.match(html,/"development":\s*"🚧 In development"/);
   const storyPage=readFileSync(new URL('channel_tunnel_story/index.html',root),'utf8');
   assert.match(storyPage,/id="developmentBadge"/);
   assert.doesNotMatch(cardHtml,/data-status="unfinished"/);
   assert.match(html,/status === 'unfinished' \|\| status === 'experimental'/);
-  assert.match(html,/"pt-BR":\{"experimental":"🧪 Experimental"/);
-  assert.match(html,/"en":\{"experimental":"🧪 Experimental"/);
+  assert.match(html,/"pt-BR":\s*\{\s*"experimental":\s*"🧪 Experimental"/);
+  assert.match(html,/"en":\s*\{\s*"experimental":\s*"🧪 Experimental"/);
 });
