@@ -136,6 +136,14 @@ os 14 pontos deslocados; o data snooping iterativo retira esses 14 primeiro e de
 a regra kσ marca quase tudo. Sem o bloco, `δλ ≈ −3200 ppm` (a retração do papel) e `σ̂₀² ≈ 1,1`. Com os 20 %
 padrão de pontos de verificação, 3 dos 14 são de verificação e reprovam no teste conjunto.
 
+## Os dois sistemas em 3D
+
+Após um ajustamento, a ◯ Vista 3D desenha os dois triedros, estação (T) e folha impressa (S), e a
+translação entre as origens. **Sistema canônico** escolhe qual fica fixo, com Z para cima: com T, S é
+posicionado por `x_T = t + λR·x_S`; com S, toda a cena é desenhada em coordenadas da folha e T é
+posicionado pela inversa, `x_S = t′ + λ′R′·x_T` (`λ′ = 1/λ`, `R′ = Rᵀ`, `t′ = −λ′R′t`). A linha abaixo da
+vista traz os parâmetros correspondentes. A escolha muda só esta vista, nunca o ajustamento nem os arquivos exportados.
+
 ## O plano da folha
 
 A folha é plana, então um plano ajustado **só às observações da estação total** (todos os pontos ativos,
@@ -194,7 +202,7 @@ index.html teoria.html comparacao.html  páginas        app.mjs compare.mjs theo
 i18n.mjs words.mjs                       dicionário PT/EN
 core/                                    matemática pura (sem DOM): linalg, lsq (Gauss–Helmert), transform, rotations,
                                          reference, simulate, propagate, pipeline, io, stats, rng, units,
-                                         plane (plano da folha), reliability (testes de Hz/Z/S), outliers (detectores)
+                                         plane (plano da folha), frames (sistema canônico), reliability (testes de Hz/Z/S), outliers (detectores)
 views/                                   folha 2D, 3D (three.js), plano da folha, histograma
 vendor/                                  three.js r160, KaTeX 0.16.9, Inter, JetBrains Mono (ver THIRD_PARTY.txt); sem CDN
 data/ scripts/ tests/ foundation/        dados de exemplo, geradores, testes, o alvo imprimível

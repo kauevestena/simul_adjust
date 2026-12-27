@@ -1,5 +1,7 @@
-// 3D view in the total-station frame: right-handed, Z up (the same triad as three.js, so
-// nothing is mirrored or swapped). Shows the instrument, the lines of sight, the sheet, the
+// 3D view of the two coordinate systems. The canonical one (total station or printed sheet) is
+// fixed, right-handed and Z up (the same triad as three.js, so nothing is mirrored or swapped);
+// the other is drawn where the adjustment puts it. Everything is built in TS coordinates inside
+// one group; with the sheet canonical, the group carries the inverse similarity. Shows the instrument, the lines of sight, the sheet, the
 // points by role and the covariance ellipsoids of the TS points (long axis = line of sight).
 // After an adjustment it can also show the plane fitted to the sheet points and the deviation
 // of every point from it (exaggerated, coloured by side); before one, only the observed points.
@@ -7,11 +9,27 @@ import * as THREE from '../vendor/three.module.min.js';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 import { theme } from '../ui.mjs';
 import { eigSym, rightHanded } from '../core/linalg.mjs';
+import { relativeFrame } from '../core/frames.mjs';
+
+const AXES = [['X', 0xd94a4a], ['Y', 0x2a9d5b], ['Z', 0x3b6fd6]];
+
+// Axis name with its system as a subscript (X_T), always facing the camera
+function labelSprite(letter, sub, color, opacity) {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 96;
+  const g = c.getContext('2d');
+  g.fillStyle = `#${color.toString(16).padStart(6, '0')}`; g.textBaseline = 'alphabetic';
+  g.font = 'bold 64px sans-serif'; g.fillText(letter, 14, 64);
+  const w = g.measureText(letter).width;
+  g.font = 'bold 42px sans-serif'; g.fillText(sub, 14 + w, 82);
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, opacity, depthTest: false }));
+}
 
 export class StationView {
   constructor(container, onFail) {
     this.container = container; this.ok = false;
-    this.opts = { ellipsoids: true, lines: false, scale: 20, plane: true, deviations: true, devScale: 40 };
+    this.opts = { ellipsoids: true, lines: false, scale: 20, plane: true, deviations: true, devScale: 40, frames: true, canonical: 'ts' };
+    this.mode = 'sheet';
     try {
       this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     } catch (e) { onFail?.(e); return; }
@@ -41,6 +59,38 @@ export class StationView {
 
   setOptions(o) { Object.assign(this.opts, o); if (this.data) this.rebuild(); }
 
+  // 'ts' or 'sheet'; the whole scene is framed again so that both origins are seen
+  setCanonical(canonical) {
+    if (canonical === this.opts.canonical) return;
+    this.opts.canonical = canonical;
+    if (this.data) this.fit('scene');
+  }
+
+  clear() {
+    this.group.traverse(o => {
+      o.geometry?.dispose();
+      if (o.material) { o.material.map?.dispose(); o.material.dispose(); }
+    });
+    this.group.clear();
+  }
+
+  // One system: origin and axis directions (rows of `dirs`) in TS coordinates
+  addTriad(origin, dirs, sub, length, canonical) {
+    const o = new THREE.Vector3(...origin), opacity = canonical ? 1 : 0.6, r = length * (canonical ? 0.02 : 0.011);
+    dirs.forEach((d, i) => {
+      const dir = new THREE.Vector3(...d).normalize(), [letter, color] = AXES[i];
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      const m = () => new THREE.MeshBasicMaterial({ color, transparent: !canonical, opacity });
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r, r, length * 0.82, 10), m());
+      const head = new THREE.Mesh(new THREE.ConeGeometry(r * 3, length * 0.18, 14), m());
+      shaft.position.copy(o).addScaledVector(dir, length * 0.41); head.position.copy(o).addScaledVector(dir, length * 0.91);
+      shaft.quaternion.copy(q); head.quaternion.copy(q);
+      const label = labelSprite(letter, sub, color, canonical ? 1 : 0.8);
+      label.position.copy(o).addScaledVector(dir, length * 1.18); label.scale.set(length * 0.4, length * 0.3, 1);
+      this.group.add(shaft, head, label);
+    });
+  }
+
   // extra: { flagged: Set of names, excluded: { name: true } }
   setData(dataset, result, extra = {}) {
     const refit = !this.data || this.data.dataset !== dataset || !!this.data.result?.ok !== !!result?.ok;
@@ -51,8 +101,14 @@ export class StationView {
   rebuild(refit = false) {
     if (!this.ok) return;
     const { dataset, result, flagged, excluded } = this.data, th = theme();
-    this.group.clear();
+    this.clear();
     const ok = !!result?.ok;
+    // T → canonical; without an adjustment the relation is unknown and only T can be drawn
+    const inv = ok && this.opts.canonical === 'sheet' ? relativeFrame(result, 'sheet') : null;
+    const { A, t: o } = inv || { A: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], t: [0, 0, 0] };
+    this.group.matrixAutoUpdate = false;
+    this.group.matrix.set(...A[0], o[0], ...A[1], o[1], ...A[2], o[2], 0, 0, 0, 1);
+    this.group.matrixWorldNeedsUpdate = true;
     const col = { control: th.control, check: th.check, uncollected: th.uncollected, tsOnly: th.tsOnly, excluded: th.excluded, observed: th.muted };
     const covByName = new Map(dataset.ts.map(q => [q.name, q.cov]));
     const pos = p => p.tsObs || p.tsPred;
@@ -76,11 +132,24 @@ export class StationView {
       centre = [0, 1, 2].map(i => xyz.reduce((a, c) => a + c[i], 0) / xyz.length);
       extent = Math.max(...xyz.map(c => Math.hypot(c[0] - centre[0], c[1] - centre[1], c[2] - centre[2]))) || 1;
     }
-    this.centre = new THREE.Vector3(...centre); this.extent = extent;
+    // framing, in canonical coordinates
+    this.centre = new THREE.Vector3(...centre).applyMatrix4(this.group.matrix);
+    this.station = new THREE.Vector3(...o); this.extent = extent * (inv ? inv.lambda : 1);
 
-    // instrument at the origin and the axes of the frame
-    this.group.add(new THREE.Mesh(new THREE.OctahedronGeometry(extent * 0.03), mat(th.ink)));
-    [[1, 0, 0, 0xd94a4a], [0, 1, 0, 0x2a9d5b], [0, 0, 1, 0x3b6fd6]].forEach(([x, y, z, c]) => this.group.add(new THREE.ArrowHelper(new THREE.Vector3(x, y, z), new THREE.Vector3(0, 0, 0), extent * 0.25, c, extent * 0.05, extent * 0.025)));
+    // instrument at the origin of T, the triads of T and S, and the translation between them.
+    // The axes follow the framing: sized by the sheet up close, by the distance in the whole scene
+    const len = this.mode === 'scene' ? Math.max(0.16 * Math.hypot(...centre), 0.25 * extent) : 0.35 * extent;
+    this.group.add(new THREE.Mesh(new THREE.OctahedronGeometry(len * 0.12), mat(th.ink)));
+    if (this.opts.frames) {
+      this.addTriad([0, 0, 0], [[1, 0, 0], [0, 1, 0], [0, 0, 1]], 'T', len, !inv);
+      if (ok) {
+        const { t, R } = result.params;
+        this.addTriad(t, [0, 1, 2].map(c => R.map(row => row[c])), 'S', len, !!inv);
+        const ends = [v([0, 0, 0]), v(t)];
+        const link = new THREE.Line(new THREE.BufferGeometry().setFromPoints(inv ? ends.reverse() : ends), new THREE.LineDashedMaterial({ color: new THREE.Color(th.amber), dashSize: len * 0.12, gapSize: len * 0.07 }));
+        link.computeLineDistances(); this.group.add(link);
+      }
+    }
 
     // plane fitted to the sheet points, and the deviation of each point from it
     const plane = ok ? result.plane : null;
@@ -133,22 +202,32 @@ export class StationView {
         m.position.copy(v(c)); this.group.add(m);
       }
     });
-    if (refit) this.fit('sheet'); else this.render();
+    if (refit) this.aim(); else this.render();
   }
 
+  // 'sheet': close to the points; 'scene': the sheet and the instrument, both origins
   fit(mode = 'sheet') {
-    if (!this.ok || !this.centre) return;
-    const target = mode === 'scene' ? this.centre.clone().multiplyScalar(0.5) : this.centre.clone();
-    const radius = mode === 'scene' ? this.centre.length() / 2 + this.extent : this.extent;
-    const dist = radius / Math.sin((this.camera.fov * Math.PI / 180) / 2) * 1.05;
-    // look at the sheet from the instrument side, obliquely and slightly above, so that both
-    // the cigar-shaped ellipsoids and the deviations along the normal are seen at an angle
-    const f = this.centre.clone().normalize().multiplyScalar(-1);          // sheet → instrument
-    const side = new THREE.Vector3(0, 0, 1).cross(f);
-    if (side.lengthSq() < 1e-12) side.set(1, 0, 0);
-    side.normalize();
-    const eye = target.clone().add(f.multiplyScalar(0.75 * dist)).add(side.multiplyScalar(0.55 * dist)).add(new THREE.Vector3(0, 0, 0.3 * dist));
-    this.camera.position.copy(eye); this.controls.target.copy(target);
+    if (!this.ok || !this.data) return;
+    this.mode = mode; this.rebuild(true);
+  }
+
+  aim() {
+    if (!this.centre) return;
+    const scene = this.mode === 'scene', f = this.station.clone().sub(this.centre);      // sheet → instrument
+    const steep = Math.abs(f.z) > 0.8 * f.length();
+    const target = scene ? this.centre.clone().addScaledVector(f, 0.5) : this.centre.clone();
+    const radius = scene ? f.length() * (steep ? 0.62 : 0.5) + this.extent : this.extent;
+    const dist = radius / Math.sin((this.camera.fov * Math.PI / 180) / 2) * 1.05 / Math.min(1, this.camera.aspect);
+    f.normalize();
+    // Up close, look from the instrument side, obliquely and slightly above, so that both the
+    // cigar-shaped ellipsoids and the deviations along the normal are seen at an angle. The whole
+    // scene is seen from the side, across the line that joins the two origins. When that line is
+    // almost vertical (sheet canonical), the oblique directions are the horizontal axes instead.
+    const side = steep ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1).cross(f).normalize();
+    const lift = steep ? new THREE.Vector3(0, -1, 0) : new THREE.Vector3(0, 0, 1);
+    const [a, b, c] = scene ? (steep ? [0.25, 0.5, 0.8] : [0.35, 0.85, 0.35]) : [0.75, steep ? 0.3 : 0.55, steep ? 0.55 : 0.3];
+    this.camera.position.copy(target).addScaledVector(f, a * dist).addScaledVector(side, b * dist).addScaledVector(lift, c * dist);
+    this.controls.target.copy(target);
     this.camera.near = dist / 1000; this.camera.far = dist * 100; this.camera.updateProjectionMatrix();
     this.controls.update(); this.render();
   }

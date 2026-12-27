@@ -138,6 +138,11 @@
 
       <div class="tabpanel" id="tab-view3d" hidden>
         <div class="toolbar">
+          <label><span data-t="v.canonical"></span>
+            <select id="canonical" class="field"><option value="ts" data-t="o.canonTs"></option><option value="sheet" data-t="o.canonSheet"></option></select></label>
+          <label><input type="checkbox" id="opt3dFrames" checked><span data-t="v.frames"></span></label>
+        </div>
+        <div class="toolbar">
           <button class="btn btn-secondary btn-sm" id="fitSheet" data-t="v.fitSheet"></button>
           <button class="btn btn-secondary btn-sm" id="fitScene" data-t="v.fitScene"></button>
           <label><input type="checkbox" id="opt3dEllipsoids" checked><span data-t="v.ellipsoids"></span></label>
@@ -151,7 +156,8 @@
           <span class="legend" id="legend3d"></span>
         </div>
         <div class="plot" id="host3d"></div>
-        <p class="help" id="msg3d" data-t="v.help3d"></p>
+        <p class="stats-line frame-info" id="frameInfo" aria-live="polite"></p>
+        <p class="help" id="msg3d"></p>
       </div>
 
       <div class="tabpanel" id="tab-plane" hidden>
