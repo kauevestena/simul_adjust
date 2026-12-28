@@ -25,7 +25,8 @@ const server = http.createServer((req, res) => {
   const errors = [], external = [];
   const watch = (page, { strictExternal = true } = {}) => {
     page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
-    page.on('console', m => { if (['error', 'warning'].includes(m.type())) errors.push(`${m.type()}: ${m.text()}`); });
+    // the pixel comparisons of the 3D canvas make the software GL driver report its own read-back
+    page.on('console', m => { if (/GPU stall due to ReadPixels/.test(m.text())) return; if (['error', 'warning'].includes(m.type())) errors.push(`${m.type()}: ${m.text()}`); });
     page.on('request', r => { const u = new URL(r.url()); if (strictExternal && u.protocol.startsWith('http') && u.hostname !== 'localhost') external.push(r.url()); });
     page.on('requestfailed', r => errors.push(`requestfailed: ${r.url()}`));
   };
@@ -53,6 +54,10 @@ const server = http.createServer((req, res) => {
   assert.ok(await page.isVisible('#pendingNote'));
   assert.ok(await page.isDisabled('#btnOutliers'), 'detection needs an adjustment');
   assert.ok(await canvasInk(page, '#canvas2d') > 500, '2D view shows the data before the adjustment');
+  await page.click('.tabs button[data-tab="view3d"]');
+  assert.ok(await page.isDisabled('#canonical'), 'the relation between the systems needs an adjustment');
+  assert.match(await page.textContent('#frameInfo'), /after the adjustment/);
+  await page.click('.tabs button[data-tab="view2d"]');
   await shot(page, 'main-waiting');
 
   await run(page);
@@ -85,6 +90,28 @@ const server = http.createServer((req, res) => {
   await page.click('.tabs button[data-tab="view3d"]'); await page.waitForTimeout(500);
   assert.ok(await canvasInk(page, '#host3d canvas') > 500, '3D canvas has drawn pixels');
   await shot(page, 'main-3d');
+  // canonical system: only the view and its readout change, never the result
+  const pixels = () => page.evaluate(() => document.querySelector('#host3d canvas').toDataURL());
+  await page.click('#fitScene'); await shot(page, 'main-3d-both-ts');
+  assert.match(await page.textContent('#frameInfo'), /S seen from T/);
+  const before = await pixels();
+  await page.evaluate(() => { window.__before = window.__lab.result; });
+  await page.selectOption('#canonical', 'sheet');
+  assert.notEqual(await pixels(), before, 'the scene is redrawn in the sheet system');
+  assert.match(await page.textContent('#frameInfo'), /T seen from S.*cm\/m/);
+  assert.ok(await page.evaluate(() => window.__before === window.__lab.result), 'the adjustment is untouched');
+  await shot(page, 'main-3d-both-sheet');
+  await page.click('[data-lang="pt-BR"]');
+  assert.match(await page.textContent('#frameInfo'), /T visto de S/); assert.equal(await page.inputValue('#canonical'), 'sheet');
+  await page.click('[data-lang="en"]');
+  const withAxes = await pixels();
+  await page.click('#opt3dFrames'); assert.notEqual(await pixels(), withAxes, 'the axes can be hidden'); await page.click('#opt3dFrames');
+  await page.click('#fitSheet'); await shot(page, 'main-3d-sheet-canonical');
+  await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), '3D tab overflows at 390 px');
+  await page.click('#fitScene'); await shot(page, 'main-3d-mobile');
+  await page.setViewportSize({ width: 1440, height: 950 });
+  await page.selectOption('#canonical', 'ts');
   await page.click('.tabs button[data-tab="plane"]'); await page.waitForTimeout(300);
   assert.ok(await canvasInk(page, '#canvasPlane') > 2000, 'plane map drawn');
   assert.match(await page.textContent('#planeInfo'), /RMS d/);

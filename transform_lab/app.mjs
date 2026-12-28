@@ -12,6 +12,7 @@ import { PRESETS } from './core/simulate.mjs';
 import { referencePoints, referenceCovariance, distanceTable, distancesCsv } from './core/reference.mjs';
 import { builtinReference, observationsCsv, referenceCsv, resultsCsv, toCsv } from './core/io.mjs';
 import { UNITS } from './core/units.mjs';
+import { relativeFrame } from './core/frames.mjs';
 import { SheetView } from './views/view2d.mjs';
 import { StationView } from './views/view3d.mjs';
 import { PlaneView } from './views/planeview.mjs';
@@ -20,7 +21,7 @@ import { drawHistogram } from './views/histogram.mjs';
 const $ = id => document.getElementById(id);
 let state = loadState(), dataset = null, parseErrors = [], result = null, detection = null;
 let activeTab = 'view2d', busy = 0, note = null;              // note: [kind, html] from the last action
-let view2d, view3d, viewPlane;
+let view2d, view3d, viewPlane, canonical = 'ts';                // canonical system of the 3D view: 'ts' | 'sheet'
 const forms = {};
 const nextFrame = () => new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
 const flaggedSet = () => new Set(detection?.flagged || []);
@@ -304,7 +305,7 @@ function renderActiveTab() {
   if (!dataset) return;
   const extra = { flagged: flaggedSet(), excluded: state.cfg.excluded || {} };
   if (activeTab === 'view2d') { view2d.setData(dataset, result, labels2d(), extra); $('vecScaleOut').textContent = `×${view2d.currentK}`; }
-  else if (activeTab === 'view3d') view3d.setData(dataset, result, extra);
+  else if (activeTab === 'view3d') { view3d.setData(dataset, result, extra); renderFrameInfo(); }
   else if (activeTab === 'plane') { viewPlane.setData(result, { empty: result ? t('pl.fail') : t('i.waiting'), view: t('v.seenFrom'), excluded: t('role.excluded'), flagged: t('v.legendFlag') }, extra); renderPlaneInfo(); }
   else if (activeTab === 'hist') renderHistogram();
   else if (activeTab === 'points') renderPoints();
@@ -315,6 +316,19 @@ const labels2d = () => ({
   scale: t('v.scaleBar', { mm: '{mm}', k: '{k}' }), role: { ...Object.fromEntries(ROLE_KEYS.map(r => [r, t(`role.${r}`)])), collected: t('role.collected') },
   inPlane: t('v.inPlane'), normal: t('v.normal'), clickHint: t('v.clickHint'), waiting: t('v.waiting2d'), flagged: t('v.legendFlag')
 });
+
+// The pose of the other system in the canonical one: the adjusted transformation or its inverse
+function renderFrameInfo() {
+  const ok = !!result?.ok, sel = $('canonical');
+  sel.disabled = !ok; sel.value = ok ? canonical : 'ts';       // the choice is kept for the next result
+  $('msg3d').textContent = t(!view3d.ok ? 'v.noWebgl' : sel.value === 'sheet' ? 'v.help3dSheet' : 'v.help3d');
+  if (!ok) { $('frameInfo').innerHTML = t('v.frameWaiting'); return; }
+  const f = relativeFrame(result, canonical), D = 180 / Math.PI;
+  $('frameInfo').innerHTML = t(canonical === 'sheet' ? 'v.frameSheet' : 'v.frameTs', {
+    t: f.t.map(v => fmt(v, { m: 4, cm: 2, mm: 1 }[f.unit])).join('; '), u: f.unit, l: fmtSig(f.lambda, 7), lu: `${f.unit}/${f.otherUnit}`,
+    w: fmt(f.euler[0] * D, 4), p: fmt(f.euler[1] * D, 4), k: fmt(f.euler[2] * D, 4)
+  });
+}
 
 function renderPlaneInfo() {
   const el = $('planeInfo'), pl = result?.plane;
@@ -563,6 +577,8 @@ function wire() {
   $('optVecAuto').addEventListener('change', e => { view2d.setOptions({ auto: e.target.checked }); $('vecScaleOut').textContent = `×${view2d.currentK}`; });
   $('optLabels').addEventListener('change', e => view2d.setOptions({ labels: e.target.checked }));
   $('optEdges').addEventListener('change', e => view2d.setOptions({ edges: e.target.checked }));
+  $('canonical').addEventListener('change', e => { canonical = e.target.value; view3d.setCanonical(canonical); renderFrameInfo(); });
+  $('opt3dFrames').addEventListener('change', e => view3d.setOptions({ frames: e.target.checked }));
   $('opt3dEllipsoids').addEventListener('change', e => view3d.setOptions({ ellipsoids: e.target.checked }));
   $('opt3dLines').addEventListener('change', e => view3d.setOptions({ lines: e.target.checked }));
   $('opt3dPlane').addEventListener('change', e => view3d.setOptions({ plane: e.target.checked }));
@@ -592,7 +608,7 @@ function wire() {
 async function init() {
   view2d = new SheetView($('canvas2d'), $('tip2d'));
   view2d.onToggle = (name, makeCheck) => { state.cfg.checkOverride = { ...state.cfg.checkOverride, [name]: makeCheck }; invalidate(); };
-  view3d = new StationView($('host3d'), () => { $('msg3d').textContent = t('v.noWebgl'); });
+  view3d = new StationView($('host3d'));
   viewPlane = new PlaneView($('canvasPlane'), $('tipPlane'), $('planeBar'));
   bootLanguage();
   buildForms(); wire(); syncImportUi();

@@ -137,6 +137,14 @@ Pope's τ finds nothing because `σ̂₀` is inflated by the block (masking); th
 everything. Without the block, `δλ ≈ −3200 ppm` (the paper shrinkage) and `σ̂₀² ≈ 1.1`. With the
 default 20 % of check points, 3 of the 14 are check points and fail the joint check test instead.
 
+## The two systems in 3D
+
+After an adjustment the ◯ 3D view draws both triads, station (T) and printed sheet (S), and the
+translation between their origins. **Canonical system** chooses which one is fixed, with Z up: with T,
+S is placed by `x_T = t + λR·x_S`; with S, the whole scene is drawn in sheet coordinates and T is placed
+by the inverse, `x_S = t′ + λ′R′·x_T` (`λ′ = 1/λ`, `R′ = Rᵀ`, `t′ = −λ′R′t`). The line under the view gives
+the corresponding parameters. The choice changes only this view, never the adjustment or the exports.
+
 ## The plane of the sheet
 
 The sheet is flat, so a plane fitted **to the total-station observations alone** (every active point,
@@ -196,7 +204,7 @@ index.html teoria.html comparacao.html  pages          app.mjs compare.mjs theor
 i18n.mjs words.mjs                       PT/EN dictionary
 core/                                    pure maths (no DOM): linalg, lsq (Gauss–Helmert), transform, rotations,
                                          reference, simulate, propagate, pipeline, io, stats, rng, units,
-                                         plane (sheet plane), reliability (Hz/Z/S tests), outliers (detectors)
+                                         plane (sheet plane), frames (canonical system), reliability (Hz/Z/S tests), outliers (detectors)
 views/                                   2D sheet, 3D (three.js), sheet plane, histogram
 vendor/                                  three.js r160, KaTeX 0.16.9, Inter, JetBrains Mono (see THIRD_PARTY.txt); no CDN
 data/ scripts/ tests/ foundation/        sample data, generators, tests, the printable target
